@@ -9,6 +9,15 @@ const UNKNOWN = 'ไม่ทราบขนส่ง';
 const MULTI = 'หลายรายการ (ใบเดียวมีหลายสินค้า)';
 const NOTFOUND = '⚠ อ่านชื่อสินค้าไม่ได้ (ตรวจเอง)';
 
+// สีประจำขนส่ง
+const CARRIER_STYLE = {
+  'Flash': ['#eab308', '#fefce8', 'FL'], 'SPX': ['#f97316', '#fff7ed', 'SPX'], 'BEST': ['#dc2626', '#fef2f2', 'BE'],
+  'J&T': ['#e11d48', '#fff1f2', 'J&T'], 'Kerry (KEX)': ['#ea580c', '#fff7ed', 'KEX'], 'ไปรษณีย์ไทย': ['#be123c', '#fff1f2', 'TP'],
+  'Ninja Van': ['#b91c1c', '#fef2f2', 'NV'], 'DHL': ['#ca8a04', '#fefce8', 'DHL'], 'Lazada (LEX)': ['#2563eb', '#eff6ff', 'LEX'],
+  'Shopee Xpress': ['#f97316', '#fff7ed', 'SX'], 'Nim Express': ['#7c3aed', '#f5f3ff', 'NIM'], 'SCG': ['#0891b2', '#ecfeff', 'SCG'],
+};
+const carrierStyle = c => CARRIER_STYLE[c] || ['#64748b', '#f1f5f9', '?'];
+
 const state = { files: [], groups: [], nextId: 1 };
 const srcCache = new Map(); // fileId -> PDFDocument (pdf-lib)
 
@@ -16,6 +25,11 @@ const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch {} },
 };
+
+// จำตัวเลือกที่ผู้ใช้ตั้งไว้
+const OPTS = ['optPlatform', 'optSmall', 'optMulti', 'optSortQty'];
+OPTS.forEach(id => { const v = store.get('opt:' + id); if (v !== null) $('#' + id).checked = v === '1'; });
+{ const v = store.get('opt:optSmallN'); if (v) $('#optSmallN').value = v; }
 
 // ---------------- อ่านไฟล์ ----------------
 const drop = $('#drop'), input = $('#file');
@@ -25,7 +39,6 @@ input.addEventListener('change', () => { addFiles([...input.files]); input.value
 ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => addFiles([...e.dataTransfer.files]));
-// วางทั้งหน้าก็ได้
 window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => { if (!drop.contains(e.target)) { e.preventDefault(); addFiles([...e.dataTransfer.files]); } });
 
@@ -43,9 +56,7 @@ async function readAll(list) {
     if (state.files.some(x => x.name === f.name && x.size === f.size)) { txt.textContent = `ข้ามไฟล์ซ้ำ: ${f.name}`; continue; }
     try {
       const bytes = new Uint8Array(await f.arrayBuffer());
-      const doc = await pdfjsLib.getDocument({
-        data: bytes.slice(), disableFontFace: true, isEvalSupported: false,
-      }).promise;
+      const doc = await pdfjsLib.getDocument({ data: bytes.slice(), disableFontFace: true, isEvalSupported: false }).promise;
       const pages = [];
       for (let p = 1; p <= doc.numPages; p++) {
         const page = await doc.getPage(p);
@@ -67,7 +78,7 @@ async function readAll(list) {
     }
   }
   bar.style.width = '100%';
-  txt.textContent = `อ่านเสร็จแล้ว ${state.files.length} ไฟล์ · ${state.files.reduce((a, f) => a + f.pages.length, 0)} หน้า`;
+  txt.textContent = `✓ อ่านเสร็จแล้ว ${state.files.length} ไฟล์ · ${state.files.reduce((a, f) => a + f.pages.length, 0)} หน้า`;
   setTimeout(() => prog.classList.add('hidden'), 600);
 }
 
@@ -80,11 +91,10 @@ function addParsed(f, bytes, pages) {
   const platform = mostCommon(pages.map(p => p.platform)) || 'อื่นๆ';
   const detected = carrierFromFilename(f.name) || mostCommon(pages.map(p => p.carrier));
   const remembered = store.get('carrier:' + platform);
-  const file = {
+  state.files.push({
     id: state.nextId++, name: f.name, size: f.size, bytes, pages, platform,
     detected, carrier: detected || remembered || UNKNOWN,
-  };
-  state.files.push(file);
+  });
   render();
 }
 
@@ -92,102 +102,145 @@ function addParsed(f, bytes, pages) {
 function buildGroups() {
   const byPlatform = $('#optPlatform').checked;
   const multiTogether = $('#optMulti').checked;
+  const mergeSmall = $('#optSmall').checked;
+  const smallN = Math.max(2, parseInt($('#optSmallN').value, 10) || 8);
   const map = new Map();
   for (const f of state.files) {
     let last = null;
     f.pages.forEach((pg, i) => {
       if (pg.continuation && last) { last.pageIdx.push(i); return; } // หน้าล้นต่อท้ายใบก่อนหน้า
       const entry = { file: f, pageIdx: [i], products: pg.products, qty: pg.products.reduce((a, p) => a + (p.qty || 0), 0) };
+      entry.name = pg.products.map(p => p.title).join(' + ');
       last = entry;
       let title;
       if (!pg.products.length) title = NOTFOUND;
       else if (pg.products.length > 1 && multiTogether) title = MULTI;
-      else title = pg.products.map(p => p.title).join(' + ');
+      else title = entry.name;
       const plat = byPlatform ? f.platform : '';
       const key = [plat, f.carrier, title].join('\u0001');
-      if (!map.has(key)) map.set(key, { platform: plat, carrier: f.carrier, title, entries: [] });
+      if (!map.has(key)) map.set(key, { platform: plat, carrier: f.carrier, title, entries: [], kind: title === NOTFOUND ? 'warn' : title === MULTI ? 'multi' : 'normal' });
       map.get(key).entries.push(entry);
     });
   }
-  const groups = [...map.values()];
-  const special = t => (t === NOTFOUND ? 2 : t === MULTI ? 1 : 0);
+  let groups = [...map.values()];
+
+  // รวมกองเล็ก (น้อยกว่า N ใบ) ของขนส่งเดียวกันเป็นกองเดียว
+  if (mergeSmall) {
+    const keep = [], small = new Map();
+    for (const g of groups) {
+      if (g.kind !== 'warn' && g.entries.length < smallN) {
+        const k = g.platform + '\u0001' + g.carrier;
+        if (!small.has(k)) small.set(k, []);
+        small.get(k).push(g);
+      } else keep.push(g);
+    }
+    for (const parts of small.values()) {
+      if (parts.length === 1) { keep.push(parts[0]); continue; } // กองเล็กแค่กองเดียว ไม่ต้องรวม
+      parts.sort((a, b) => a.title.localeCompare(b.title, 'th'));
+      keep.push({
+        platform: parts[0].platform, carrier: parts[0].carrier, kind: 'merged',
+        title: `รวมสินค้าที่น้อยกว่า ${smallN} ใบ (${parts.length} ชนิด)`,
+        parts: parts.map(p => ({ title: p.title, n: p.entries.length })),
+        entries: parts.flatMap(p => sortEntries(p.entries)),
+      });
+    }
+    groups = keep;
+  }
+
+  const rank = { normal: 0, multi: 1, merged: 2, warn: 3 };
   const carrierTotal = new Map();
   groups.forEach(g => { const k = g.platform + '\u0001' + g.carrier; carrierTotal.set(k, (carrierTotal.get(k) || 0) + g.entries.length); });
   groups.sort((a, b) =>
     (a.platform || '').localeCompare(b.platform || '', 'th') ||
     (carrierTotal.get(b.platform + '\u0001' + b.carrier) - carrierTotal.get(a.platform + '\u0001' + a.carrier)) ||
     a.carrier.localeCompare(b.carrier, 'th') ||
-    special(a.title) - special(b.title) ||
+    rank[a.kind] - rank[b.kind] ||
     b.entries.length - a.entries.length ||
     a.title.localeCompare(b.title, 'th'));
-  if ($('#optSortQty').checked) groups.forEach(g => g.entries.sort((a, b) => b.qty - a.qty));
   groups.forEach((g, i) => {
+    if (g.kind !== 'merged') g.entries = sortEntries(g.entries);
     g.no = i + 1;
     g.qty = g.entries.reduce((a, e) => a + e.qty, 0);
     g.pages = g.entries.reduce((a, e) => a + e.pageIdx.length, 0);
   });
   return groups;
 }
+function sortEntries(entries) {
+  return $('#optSortQty').checked ? [...entries].sort((a, b) => b.qty - a.qty) : entries;
+}
 
 // ---------------- แสดงผล ----------------
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => n.toLocaleString('th-TH');
 
 function render() {
   const has = state.files.length > 0;
-  ['#filesCard', '#optCard', '#resultCard'].forEach(s => $(s).classList.toggle('hidden', !has));
-  // ตารางไฟล์
+  ['#filesCard', '#optCard', '#resultCard', '#stats'].forEach(s => $(s).classList.toggle('hidden', !has));
+  document.querySelectorAll('.opt').forEach(o => o.classList.toggle('on', o.querySelector('input[type=checkbox]').checked));
+
+  // ไฟล์
   const opts = c => CARRIERS.map(x => `<option ${x === c ? 'selected' : ''}>${esc(x)}</option>`).join('');
   $('#fileRows').innerHTML = state.files.map(f => `
-    <tr>
-      <td style="word-break:break-all">${esc(f.name)}</td>
-      <td class="hide-sm">${esc(f.platform)}</td>
-      <td class="num">${f.pages.length}</td>
-      <td><select data-file="${f.id}" class="${f.carrier === UNKNOWN ? 'unknown' : ''}">${opts(f.carrier)}</select>
-        ${f.detected ? '' : '<span class="pill warn">เลือกเอง</span>'}</td>
-      <td><button data-remove="${f.id}" title="เอาไฟล์นี้ออก">✕</button></td>
-    </tr>`).join('');
+    <div class="file">
+      <div class="ico">PDF</div>
+      <div><div class="nm">${esc(f.name)}</div><div class="meta">${esc(f.platform)} · ${fmt(f.pages.length)} หน้า${f.detected ? '' : ' · <b style="color:var(--warn-ink)">เลือกขนส่งเอง</b>'}</div></div>
+      <select data-file="${f.id}" class="${f.carrier === UNKNOWN ? 'unknown' : ''}" aria-label="ขนส่ง">${opts(f.carrier)}</select>
+      <button class="ghost" data-remove="${f.id}" title="เอาไฟล์นี้ออก" aria-label="เอาไฟล์ออก">✕</button>
+    </div>`).join('');
   $('#unknownNotice').classList.toggle('hidden', !state.files.some(f => f.carrier === UNKNOWN));
 
   // กอง
   state.groups = buildGroups();
   const groups = state.groups;
   const totalPages = groups.reduce((a, g) => a + g.pages, 0);
-  $('#resultTitle').textContent = `ผลการแยกกอง · ${groups.length} กอง · ${totalPages} หน้า`;
-  let html = '', lastHead = null;
+  $('#sFiles').textContent = fmt(state.files.length);
+  $('#sPages').textContent = fmt(totalPages);
+  $('#sStacks').textContent = fmt(groups.length);
+  $('#sQty').textContent = fmt(groups.reduce((a, g) => a + g.qty, 0));
+  $('#resultTitle').textContent = `ผลการแยกกอง · ${fmt(groups.length)} กอง`;
+
+  const blocks = [];
   for (const g of groups) {
-    const head = (g.platform ? g.platform + ' · ' : '') + g.carrier;
-    if (head !== lastHead) {
-      if (lastHead !== null) html += '</tbody></table></div>';
-      const sameHead = groups.filter(x => x.platform === g.platform && x.carrier === g.carrier);
-      const n = sameHead.reduce((a, x) => a + x.pages, 0);
-      html += `<div class="carrier-block">
-        <div class="carrier-head"><h3>${esc(head)}</h3><span class="muted">${sameHead.length} กอง · ${n} หน้า</span>
-          <span class="spacer"></span>
-          <button data-carrier="${esc(g.platform + '\u0001' + g.carrier)}">PDF ขนส่งนี้ (เรียงตามกอง)</button></div>
-        <table><thead><tr><th style="width:44px">กอง</th><th>ชื่อสินค้า</th><th class="num">ใบ</th><th class="num hide-sm">ชิ้นรวม</th><th></th></tr></thead><tbody>`;
-      lastHead = head;
-    }
+    const key = g.platform + '\u0001' + g.carrier;
+    let b = blocks[blocks.length - 1];
+    if (!b || b.key !== key) { b = { key, platform: g.platform, carrier: g.carrier, groups: [] }; blocks.push(b); }
+    b.groups.push(g);
+  }
+  $('#groups').innerHTML = blocks.map(b => {
+    const [c, soft, abbr] = carrierStyle(b.carrier);
+    const n = b.groups.reduce((a, g) => a + g.pages, 0);
+    return `<section class="card carrier" style="--c:${c};--c-soft:${soft}">
+      <div class="c-head">
+        <div class="c-dot">${esc(abbr)}</div>
+        <div><div class="c-title">${b.platform ? `<span class="plat">${esc(b.platform)}</span>` : ''}${esc(b.carrier)}</div>
+          <div class="c-meta">${b.groups.length} กอง · ${fmt(n)} ใบ</div></div>
+        <span class="spacer"></span>
+        <button data-carrier="${esc(b.key)}">⬇ PDF ทั้งขนส่ง</button>
+      </div>
+      ${b.groups.map(stackHtml).join('')}
+    </section>`;
+  }).join('');
+}
+
+function stackHtml(g) {
+  let chips;
+  if (g.kind === 'merged') {
+    chips = g.parts.map(p => `<span class="chip p">${esc(p.title)} · ${p.n} ใบ</span>`).join('');
+  } else {
     const qtyMap = new Map();
     g.entries.forEach(e => qtyMap.set(e.qty, (qtyMap.get(e.qty) || 0) + 1));
-    const pills = [...qtyMap.entries()].sort((a, b) => b[0] - a[0])
-      .map(([q, n]) => `<span class="pill">${q} ชิ้น × ${n} ใบ</span>`).join('');
-    const list = g.entries.map(e => {
-      const pg = e.pageIdx.map(i => i + 1).join(',');
-      const items = e.products.map(p => `${esc(p.title)} ×${p.qty}`).join(', ');
-      return `<div>${esc(e.file.name)} หน้า ${pg}${g.title === MULTI || g.title === NOTFOUND ? ' — ' + (items || '-') : ''}</div>`;
-    }).join('');
-    html += `<tr>
-      <td><span class="stack-no">${g.no}</span></td>
-      <td><div class="title">${esc(g.title)}</div>
-        <div>${pills}</div>
-        <details><summary>ดูรายการหน้า</summary><div class="pages">${list}</div></details></td>
-      <td class="num"><b>${g.pages}</b></td>
-      <td class="num hide-sm">${g.qty}</td>
-      <td class="num"><button data-group="${g.no}">⬇ PDF</button></td>
-    </tr>`;
+    chips = [...qtyMap.entries()].sort((a, b) => b[0] - a[0]).map(([q, n]) => `<span class="chip">${q} ชิ้น × ${n} ใบ</span>`).join('');
   }
-  if (lastHead !== null) html += '</tbody></table></div>';
-  $('#groups').innerHTML = html;
+  const showName = g.kind !== 'normal';
+  const list = g.entries.map(e => `<div>${esc(e.file.name)} · หน้า ${e.pageIdx.map(i => i + 1).join(',')}${showName ? ' — ' + esc(e.products.map(p => `${p.title} ×${p.qty}`).join(', ') || '-') : ` · ${e.qty} ชิ้น`}</div>`).join('');
+  const cls = g.kind === 'merged' ? 'merged' : g.kind === 'warn' ? 'warnrow' : '';
+  return `<div class="stack ${cls}">
+    <div class="no">${g.no}</div>
+    <div><div class="t">${esc(g.title)}</div><div class="chips">${chips}</div>
+      <details><summary>ดูรายการหน้า</summary><div class="pages">${list}</div></details></div>
+    <div class="count"><b>${fmt(g.pages)}</b><small>ใบ · ${fmt(g.qty)} ชิ้น</small></div>
+    <button class="dl" data-group="${g.no}">⬇ PDF</button>
+  </div>`;
 }
 
 // ---------------- เหตุการณ์ ----------------
@@ -197,17 +250,23 @@ $('#fileRows').addEventListener('change', e => {
   f.carrier = e.target.value;
   if (!f.detected) {
     store.set('carrier:' + f.platform, f.carrier);
-    // ไฟล์อื่นแพลตฟอร์มเดียวกันที่ยังไม่ได้เลือก ให้ใช้ค่าเดียวกัน
     state.files.forEach(x => { if (!x.detected && x.platform === f.platform && x.carrier === UNKNOWN) x.carrier = f.carrier; });
   }
   render();
 });
 $('#fileRows').addEventListener('click', e => {
-  const id = +e.target.dataset.remove; if (!id) return;
+  const b = e.target.closest('[data-remove]'); if (!b) return;
+  const id = +b.dataset.remove;
   state.files = state.files.filter(x => x.id !== id); srcCache.delete(id); render();
 });
 $('#clearBtn').addEventListener('click', () => { state.files = []; srcCache.clear(); render(); });
-['#optPlatform', '#optMulti', '#optSortQty'].forEach(s => $(s).addEventListener('change', render));
+OPTS.forEach(id => $('#' + id).addEventListener('change', e => { store.set('opt:' + id, e.target.checked ? '1' : '0'); render(); }));
+$('#optSmallN').addEventListener('focus', e => e.target.select());
+$('#optSmallN').addEventListener('input', e => {
+  store.set('opt:optSmallN', e.target.value);
+  if (!$('#optSmall').checked) { $('#optSmall').checked = true; store.set('opt:optSmall', '1'); }
+  render();
+});
 
 $('#groups').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -217,30 +276,27 @@ $('#groups').addEventListener('click', async e => {
   } else if (b.dataset.carrier !== undefined) {
     const [plat, carrier] = b.dataset.carrier.split('\u0001');
     const gs = state.groups.filter(g => g.platform === plat && g.carrier === carrier);
-    await busy(b, async () => download(await buildPdf(gs.flatMap(g => g.entries)), safe(`${plat ? plat + ' ' : ''}${carrier} - เรียงตามกอง`) + '.pdf'));
+    await busy(b, async () => download(await buildPdf(gs.flatMap(g => g.entries)), safe(`${prefix({ platform: plat, carrier })} - ทั้งหมด เรียงตามกอง (${gs.reduce((a, g) => a + g.pages, 0)} ใบ)`) + '.pdf'));
   }
 });
 
-$('#oneBtn').addEventListener('click', e => busy(e.target, async () =>
+$('#oneBtn').addEventListener('click', e => busy(e.currentTarget, async () =>
   download(await buildPdf(state.groups.flatMap(g => g.entries)), `ใบปะหน้า-เรียงตามกอง-${today()}.pdf`)));
 
-$('#zipBtn').addEventListener('click', e => busy(e.target, async () => {
+$('#zipBtn').addEventListener('click', e => busy(e.currentTarget, async () => {
   const zip = new JSZip();
   for (const g of state.groups) {
     $('#busy').textContent = `กำลังสร้างกอง ${g.no}/${state.groups.length}…`;
-    const folder = safe((g.platform ? g.platform + ' ' : '') + g.carrier);
-    zip.file(`${folder}/${groupFileName(g)}`, await buildPdf(g.entries));
+    zip.file(`${safe(prefix(g))}/${groupFileName(g)}`, await buildPdf(g.entries));
   }
   $('#busy').textContent = 'กำลังบีบอัดไฟล์ ZIP…';
-  const blob = await zip.generateAsync({ type: 'blob' });
-  download(blob, `แยกกอง-${today()}.zip`);
+  download(await zip.generateAsync({ type: 'blob' }), `แยกกอง-${today()}.zip`);
 }));
 
 $('#csvBtn').addEventListener('click', () => {
   const byPlat = $('#optPlatform').checked;
   const rows = [['กอง', ...(byPlat ? ['แพลตฟอร์ม'] : []), 'ขนส่ง', 'ชื่อสินค้า', 'จำนวนใบ', 'จำนวนชิ้นรวม']];
   state.groups.forEach(g => rows.push([g.no, ...(byPlat ? [g.platform] : []), g.carrier, g.title, g.pages, g.qty]));
-  // ยอดรวมรายสินค้า (นับทุกใบ รวมใบหลายรายการ) สำหรับหยิบของ
   const tot = new Map();
   state.groups.forEach(g => g.entries.forEach(e => e.products.forEach(p => {
     const k = [byPlat ? g.platform : '', g.carrier, p.title].join('\u0001');
@@ -254,6 +310,10 @@ $('#csvBtn').addEventListener('click', () => {
   download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `สรุปยอด-${today()}.csv`);
 });
 
+// แถบปุ่มติดด้านบนเมื่อเลื่อน
+const tb = $('#toolbar');
+new IntersectionObserver(([en]) => tb.classList.toggle('stuck', en.intersectionRatio < 1), { threshold: [1], rootMargin: '-1px 0px 0px 0px' }).observe(tb);
+
 // ---------------- สร้าง PDF ----------------
 async function getSrc(file) {
   if (!srcCache.has(file.id)) srcCache.set(file.id, await PDFDocument.load(file.bytes, { ignoreEncryption: true }));
@@ -262,13 +322,11 @@ async function getSrc(file) {
 
 async function buildPdf(entries) {
   const out = await PDFDocument.create();
-  // รวบหน้าที่มาจากไฟล์เดียวกันติดกันให้ copy ทีเดียว (เร็วขึ้น) แต่คงลำดับเดิม
-  let i = 0;
   const flat = entries.flatMap(e => e.pageIdx.map(p => ({ file: e.file, p })));
+  let i = 0;
   while (i < flat.length) {
     let j = i; while (j < flat.length && flat[j].file === flat[i].file) j++;
-    const src = await getSrc(flat[i].file);
-    const copied = await out.copyPages(src, flat.slice(i, j).map(x => x.p));
+    const copied = await out.copyPages(await getSrc(flat[i].file), flat.slice(i, j).map(x => x.p));
     copied.forEach(pg => out.addPage(pg));
     i = j;
   }
@@ -277,10 +335,11 @@ async function buildPdf(entries) {
 
 // ---------------- อื่นๆ ----------------
 function safe(s) { return String(s).replace(/[\\/:*?"<>|#%&{}$!'@+`=]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110); }
+function prefix(g) { return `${g.platform ? g.platform + ' ' : ''}${g.carrier}`; }
 function groupFileName(g) {
-  // ชื่อภาษาไทยใช้ 3 ไบต์/ตัว — ตัดชื่อสินค้าไม่ให้ยาวเกินที่ Windows/มือถือรับได้
-  let t = safe(g.title); if (t.length > 55) t = t.slice(0, 55).trim() + '…';
-  return `${String(g.no).padStart(2, '0')} ${t} (${g.pages} ใบ).pdf`;
+  // ชื่อขนส่งนำหน้า เช่น "TikTok Flash - 01 SPKG วินซาซิน 100 กรัม (32 ใบ).pdf"
+  let t = safe(g.title); if (t.length > 50) t = t.slice(0, 50).trim() + '…';
+  return `${safe(prefix(g))} - ${String(g.no).padStart(2, '0')} ${t} (${g.pages} ใบ).pdf`;
 }
 function today() { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; }
 
@@ -293,7 +352,7 @@ function download(data, name) {
 }
 
 async function busy(btn, fn) {
-  const old = btn.textContent; btn.disabled = true; btn.textContent = 'กำลังสร้าง…';
+  const old = btn.innerHTML; btn.disabled = true; btn.textContent = 'กำลังสร้าง…';
   try { await fn(); } catch (err) { console.error(err); alert('เกิดข้อผิดพลาด: ' + (err.message || err)); }
-  finally { btn.disabled = false; btn.textContent = old; $('#busy').textContent = ''; }
+  finally { btn.disabled = false; btn.innerHTML = old; $('#busy').textContent = ''; }
 }
