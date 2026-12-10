@@ -9,207 +9,234 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#f3f5f9; --surface:#ffffff; --ink:#0f172a; --ink-2:#334155; --muted:#64748b; --line:#e2e8f0;
-    --brand:#10b981; --brand-2:#059669; --brand-soft:#ecfdf5; --brand-ink:#065f46;
-    --warn:#f59e0b; --warn-soft:#fffbeb; --warn-ink:#92400e;
-    --shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px -12px rgba(15,23,42,.12);
-    --r:18px;
+    --bg:#f4f6f9; --surface:#fff; --ink:#0f172a; --ink-2:#334155; --muted:#64748b; --line:#e5e9f0;
+    --brand:#059669; --brand-2:#047857; --brand-soft:#ecfdf5;
+    --warn:#d97706; --warn-soft:#fffbeb; --warn-ink:#92400e;
+    --shadow:0 1px 2px rgba(15,23,42,.05),0 10px 30px -18px rgba(15,23,42,.25);
+    --r:16px;
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
-  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans Thai",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
-
-  /* ---------- hero ---------- */
-  .hero{background:radial-gradient(1200px 400px at 10% -10%,#34d39955,transparent 60%),radial-gradient(900px 400px at 100% 0%,#22d3ee33,transparent 60%),linear-gradient(135deg,#052e2b 0%,#0b3b35 45%,#0f172a 100%);color:#fff;padding:34px 20px 96px}
-  .wrap{max-width:1120px;margin:0 auto}
-  .brandline{display:flex;align-items:center;gap:12px}
-  .logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#34d399,#10b981);display:grid;place-items:center;box-shadow:0 8px 20px -6px #10b98199}
-  .logo svg{width:24px;height:24px}
-  .hero h1{margin:0;font-size:clamp(22px,3.4vw,32px);font-weight:800;letter-spacing:-.01em}
-  .hero p{margin:10px 0 0;color:#cbd5e1;max-width:680px}
-  .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
-  .hb{font-size:12.5px;padding:5px 11px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff22;color:#e2e8f0}
-
-  main.wrap{padding:0 20px 80px;margin-top:-70px;position:relative}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px;margin-top:18px}
-  .card h2{margin:0;font-size:17px;font-weight:700}
-  .sub{color:var(--muted);font-size:13.5px}
-
-  /* ---------- drop ---------- */
-  #drop{margin-top:0;cursor:pointer;text-align:center;padding:40px 20px;border:2px dashed #cbd5e1;background:linear-gradient(#fff,#fff) padding-box;transition:.2s}
-  #drop:hover{border-color:#94a3b8}
-  #drop.over{border-color:var(--brand);background:var(--brand-soft);transform:scale(1.005)}
-  .dz-icon{width:64px;height:64px;margin:0 auto 12px;border-radius:20px;background:var(--brand-soft);color:var(--brand-2);display:grid;place-items:center}
-  .dz-icon svg{width:30px;height:30px}
-  #drop strong{display:block;font-size:19px;font-weight:700}
-  #drop .sub{margin-top:2px}
-  .pick{display:inline-flex;margin-top:14px;padding:9px 18px;border-radius:12px;background:var(--ink);color:#fff;font-weight:600;font-size:14px}
-  .progress{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin:18px auto 0;max-width:520px}
-  .progress>div{height:100%;width:0;background:linear-gradient(90deg,#10b981,#22d3ee);border-radius:99px;transition:width .15s}
-  #progText{margin-top:8px}
-
-  /* ---------- stats ---------- */
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
-  .stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
-  .stat .k{font-size:12.5px;color:var(--muted)}
-  .stat .v{font-size:26px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-
-  /* ---------- buttons ---------- */
-  button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:7px;transition:.15s;white-space:nowrap}
-  button:hover{border-color:#94a3b8;transform:translateY(-1px)}
-  button svg{width:16px;height:16px}
-  button.primary{background:linear-gradient(135deg,#10b981,#059669);border-color:transparent;color:#fff;box-shadow:0 6px 16px -6px #05966999}
-  button.dark{background:var(--ink);border-color:var(--ink);color:#fff}
-  button.ghost{border-color:transparent;background:transparent;color:var(--muted);padding:6px 8px}
-  button.ghost:hover{background:#f1f5f9;color:var(--ink)}
-  button:disabled{opacity:.55;cursor:wait;transform:none}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans Thai",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:980px;margin:0 auto;padding:0 18px}
+  .hidden{display:none!important}
+  .muted{color:var(--muted)}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   .spacer{flex:1}
 
+  /* ---------- top bar ---------- */
+  .top{background:#0b3b35;color:#fff}
+  .top .wrap{display:flex;align-items:center;gap:12px;padding-top:16px;padding-bottom:16px}
+  .logo{width:38px;height:38px;border-radius:11px;background:#10b981;display:grid;place-items:center}
+  .logo svg{width:22px;height:22px}
+  .top h1{margin:0;font-size:20px;font-weight:800}
+  .top small{display:block;color:#a7f3d0;font-size:13px;font-weight:500}
+
+  /* ---------- steps ---------- */
+  .step{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);margin-top:18px;overflow:hidden}
+  .step-h{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+  .step-n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+  .step.done .step-n{background:var(--brand)}
+  .step-h h2{margin:0;font-size:18px;font-weight:700;line-height:1.3}
+  .step-h p{margin:0;font-size:13.5px;color:var(--muted)}
+  .step-b{padding:18px 20px}
+
+  /* ---------- drop ---------- */
+  #drop{border:2px dashed #cbd5e1;border-radius:14px;padding:34px 16px;text-align:center;cursor:pointer;transition:.15s;background:#fafbfc}
+  #drop:hover{border-color:var(--brand);background:var(--brand-soft)}
+  #drop.over{border-color:var(--brand);background:var(--brand-soft)}
+  #drop.compact{padding:14px 16px}
+  #drop.compact .dz-big{display:none}
+  .dz-icon{width:56px;height:56px;margin:0 auto 10px;border-radius:16px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center}
+  .dz-icon svg{width:28px;height:28px}
+  #drop b{font-size:18px}
+  .pick{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:10px 20px;border-radius:12px;background:var(--brand);color:#fff;font-weight:700}
+  #drop.compact .pick{margin-top:0}
+  .progress{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin:16px auto 0;max-width:520px}
+  .progress>div{height:100%;width:0;background:var(--brand);border-radius:99px;transition:width .15s}
+  #progText{font-size:14px;color:var(--muted);margin-top:8px}
+
+  /* ---------- buttons ---------- */
+  button{font:inherit;cursor:pointer;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;font-weight:600;font-size:14.5px;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:.12s;white-space:nowrap}
+  button:hover{border-color:#94a3b8;background:#f8fafc}
+  button svg{width:17px;height:17px;flex:none}
+  button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  button.primary:hover{background:var(--brand-2)}
+  button.big{padding:13px 20px;font-size:16px;border-radius:13px}
+  button.link{border:0;background:none;color:var(--muted);padding:4px 6px;font-weight:500}
+  button.link:hover{color:var(--ink);background:none}
+  button:disabled{opacity:.6;cursor:wait}
+
   /* ---------- files ---------- */
-  .files{display:grid;gap:10px;margin-top:14px}
-  .file{display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fbfcfe}
-  .file .ico{width:38px;height:38px;border-radius:11px;background:#fee2e2;color:#dc2626;display:grid;place-items:center;font-size:11px;font-weight:800}
-  .file .nm{font-weight:600;word-break:break-all;line-height:1.35}
-  .file .meta{font-size:12.5px;color:var(--muted)}
-  select{font:inherit;font-size:14px;font-weight:600;padding:7px 30px 7px 12px;border-radius:11px;border:1px solid var(--line);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;appearance:none;-webkit-appearance:none;cursor:pointer}
-  select.unknown{border-color:var(--warn);background-color:var(--warn-soft);color:var(--warn-ink)}
-  .notice{display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);color:var(--warn-ink);border:1px solid #fde68a;border-radius:12px;padding:11px 14px;margin-top:12px;font-size:13.5px}
+  .file{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .file:last-child{border-bottom:0}
+  .file .info{flex:1;min-width:0}
+  .file .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file .meta{font-size:13px;color:var(--muted)}
+  .file label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+  select{font:inherit;font-size:15px;font-weight:600;padding:8px 34px 8px 12px;border-radius:11px;border:1px solid var(--line);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;appearance:none;-webkit-appearance:none;cursor:pointer;min-width:150px}
+  select.unknown{border:2px solid var(--warn);background-color:var(--warn-soft);color:var(--warn-ink)}
+  .notice{display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);color:var(--warn-ink);border:1px solid #fde68a;border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px;font-weight:500}
 
-  /* ---------- options ---------- */
-  .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px}
-  .opt{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:14px;cursor:pointer;transition:.15s;background:#fff}
-  .opt:hover{border-color:#94a3b8}
-  .opt.on{border-color:#6ee7b7;background:var(--brand-soft)}
-  .opt b{display:block;font-size:14.5px}
-  .opt span{font-size:12.5px;color:var(--muted);line-height:1.45;display:block;margin-top:2px}
-  .switch{position:relative;flex:none;width:40px;height:23px;margin-top:2px}
-  .switch input{opacity:0;width:0;height:0;position:absolute}
-  .switch i{position:absolute;inset:0;border-radius:99px;background:#cbd5e1;transition:.2s}
-  .switch i::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:.2s}
-  .switch input:checked+i{background:var(--brand)}
-  .switch input:checked+i::after{transform:translateX(17px)}
-  .num-in{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;color:var(--ink-2)}
-  .num-in input{width:62px;font:inherit;font-weight:700;text-align:center;padding:4px 6px;border:1px solid var(--line);border-radius:9px}
+  /* ---------- result header ---------- */
+  .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .sum{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+  .sum .k{font-size:13px;color:var(--muted)}
+  .sum .v{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.3}
+  .dl-main{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-top:14px}
+  .dl-main small{display:block;font-weight:500;font-size:12px;opacity:.85}
+  .dl-main button{flex-direction:column;gap:0;line-height:1.35}
+  #busy{font-size:14px;color:var(--brand);font-weight:700;margin-top:10px}
 
-  /* ---------- results ---------- */
-  .toolbar{position:sticky;top:0;z-index:5;background:#f3f5f9e6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);margin:18px -20px 0;padding:12px 20px;border-bottom:1px solid transparent}
-  .toolbar.stuck{border-bottom-color:var(--line)}
-  .toolbar h2{font-size:18px;margin:0;font-weight:800}
-  #busy{font-size:13px;color:var(--brand-2);font-weight:600}
-  .carrier{margin-top:16px;padding:0;overflow:hidden}
-  .c-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,var(--c-soft),#fff 70%)}
-  .c-dot{width:42px;height:42px;border-radius:13px;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;box-shadow:0 6px 14px -6px var(--c)}
-  .c-title{font-size:18px;font-weight:800;line-height:1.2}
-  .c-meta{font-size:13px;color:var(--muted)}
-  .plat{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:7px;background:#0f172a;color:#fff;margin-right:6px;vertical-align:2px}
-  .stack{display:grid;grid-template-columns:auto 1fr auto auto;gap:14px;align-items:center;padding:14px 20px;border-bottom:1px solid #f1f5f9;transition:background .15s}
+  /* settings */
+  .settings{margin-top:16px;border-top:1px dashed var(--line);padding-top:14px}
+  .settings-t{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:8px}
+  .toggles{display:flex;flex-wrap:wrap;gap:8px}
+  .tg{display:inline-flex;align-items:center;gap:8px;padding:7px 12px 7px 8px;border:1px solid var(--line);border-radius:99px;cursor:pointer;font-size:14px;font-weight:600;background:#fff;user-select:none}
+  .tg:hover{border-color:#94a3b8}
+  .tg input[type=checkbox]{position:absolute;opacity:0;width:0;height:0}
+  .tg i{width:34px;height:20px;border-radius:99px;background:#cbd5e1;position:relative;transition:.15s;flex:none}
+  .tg i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:.15s}
+  .tg:has(input:checked){border-color:#6ee7b7;background:var(--brand-soft)}
+  .tg input:checked+i{background:var(--brand)}
+  .tg input:checked+i::after{transform:translateX(14px)}
+  .tg .n{width:46px;font:inherit;font-weight:700;text-align:center;padding:1px 4px;border:1px solid var(--line);border-radius:7px;background:#fff}
+
+  /* carrier tabs */
+  .tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin-top:4px;scrollbar-width:thin}
+  .tab{flex:none;display:flex;align-items:center;gap:10px;padding:9px 14px 9px 10px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer;text-align:left}
+  .tab .dot{width:30px;height:30px;border-radius:9px;background:var(--c);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
+  .tab b{display:block;font-size:14px;line-height:1.25}
+  .tab span{display:block;font-size:12px;color:var(--muted);font-weight:500}
+  .tab.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+  .search{position:relative;margin-top:12px}
+  .search input{width:100%;font:inherit;font-size:15px;padding:10px 14px 10px 40px;border:1px solid var(--line);border-radius:12px;background:#fff}
+  .search input:focus{outline:2px solid #a7f3d0;border-color:var(--brand)}
+  .search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted)}
+
+  /* ---------- stacks ---------- */
+  .carrier{margin-top:16px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+  .c-head{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--c-soft);border-bottom:1px solid var(--line)}
+  .c-head .dot{width:36px;height:36px;border-radius:10px;background:var(--c);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;flex:none}
+  .c-title{font-size:17px;font-weight:800;line-height:1.25}
+  .c-meta{font-size:13px;color:var(--ink-2)}
+  .stack{display:grid;grid-template-columns:40px 1fr auto auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid #eef1f5}
   .stack:last-child{border-bottom:0}
-  .stack:hover{background:#fafbfd}
-  .no{width:34px;height:34px;border-radius:11px;background:#f1f5f9;color:var(--ink-2);display:grid;place-items:center;font-weight:800;font-size:13px}
+  .stack:hover{background:#fafbfc}
+  .no{width:34px;height:34px;border-radius:10px;background:#f1f5f9;color:var(--ink);display:grid;place-items:center;font-weight:800;font-size:14px}
   .stack.merged .no{background:#fef3c7;color:#92400e}
+  .stack.multi .no{background:#e0f2fe;color:#075985}
   .stack.warnrow .no{background:#fee2e2;color:#b91c1c}
-  .t{font-weight:700;line-height:1.4}
-  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-  .chip{font-size:12px;padding:2px 9px;border-radius:99px;background:#f1f5f9;color:var(--ink-2);font-weight:500}
-  .chip.p{background:#ecfeff;color:#155e75}
-  .count{text-align:right;min-width:62px}
-  .count b{font-size:22px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-  .count small{display:block;font-size:12px;color:var(--muted)}
-  details{margin-top:6px}
-  details summary{cursor:pointer;font-size:12.5px;color:var(--muted);list-style:none;display:inline-flex;align-items:center;gap:4px}
+  .t{font-weight:700;font-size:15.5px;line-height:1.4}
+  .tag{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:6px;margin-left:6px;vertical-align:2px}
+  .tag.merged{background:#fef3c7;color:#92400e}
+  .tag.multi{background:#e0f2fe;color:#075985}
+  .tag.warn{background:#fee2e2;color:#b91c1c}
+  .count{text-align:right;white-space:nowrap}
+  .count b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+  .count span{font-size:13px;color:var(--muted);margin-left:2px}
+  .count small{display:block;font-size:12.5px;color:var(--muted)}
+  details{margin-top:2px}
+  details summary{cursor:pointer;font-size:13px;color:var(--muted);list-style:none;display:inline-block}
   details summary::-webkit-details-marker{display:none}
-  details summary::before{content:"▸";transition:.15s}
-  details[open] summary::before{transform:rotate(90deg)}
-  .pages{font-size:12.5px;color:var(--muted);margin-top:6px;display:grid;gap:2px;max-height:220px;overflow:auto}
-  .hidden{display:none!important}
-  footer{color:var(--muted);font-size:12.5px;text-align:center;padding:10px 20px 40px}
+  details summary::after{content:" ▾"}
+  details[open] summary::after{content:" ▴"}
+  .det{font-size:13px;color:var(--ink-2);margin-top:6px;padding:8px 10px;background:#f8fafc;border-radius:9px}
+  .det .q{display:flex;flex-wrap:wrap;gap:4px 12px}
+  .det ul{margin:6px 0 0;padding-left:18px;max-height:200px;overflow:auto;color:var(--muted)}
+  .empty{padding:24px;text-align:center;color:var(--muted)}
+  footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 18px 50px}
 
-  @media (max-width:720px){
-    .stats{grid-template-columns:repeat(2,1fr)}
-    .file{grid-template-columns:auto 1fr auto;grid-template-areas:"i n x" "i s s"}
-    .file .ico{grid-area:i;align-self:start}
-    .file>div:nth-child(2){grid-area:n}
-    .file select{grid-area:s}
-    .file button{grid-area:x;align-self:start}
-    .stack{grid-template-columns:auto 1fr auto;padding:14px}
-    .stack .dl{grid-column:2/4;justify-self:start}
-    .toolbar .actions{width:100%}
-    .toolbar .actions button{flex:1;justify-content:center}
-    .c-head{padding:14px}
+  @media (max-width:680px){
+    .wrap{padding:0 12px}
+    .step-h,.step-b{padding-left:14px;padding-right:14px}
+    .file{flex-wrap:wrap}
+    .file .info{flex-basis:calc(100% - 40px)}
+    .file label{flex:1}
+    .file select{flex:1}
+    .summary .v{font-size:20px}
+    .dl-main{grid-template-columns:1fr 1fr}
+    .dl-main #zipBtn{grid-column:1/3}
+    .stack{grid-template-columns:36px 1fr auto;row-gap:8px}
+    .stack .dl{grid-column:2/4;justify-self:stretch}
   }
 </style>
 </head>
 <body>
-<section class="hero">
+<div class="top">
   <div class="wrap">
-    <div class="brandline">
-      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 12h12M3 17h7"/><path d="m16 16 2 2 4-4"/></svg></div>
-      <h1>แยกกองใบปะหน้า</h1>
-    </div>
-    <p>ลากไฟล์ PDF ใบปะหน้ามาวาง ระบบจะจัดกองให้อัตโนมัติตาม <b>แพลตฟอร์ม · ขนส่ง · ชื่อสินค้า</b> พร้อมดาวน์โหลดเป็น PDF แยกกอง</p>
-    <div class="badges"><span class="hb">Shopee</span><span class="hb">TikTok Shop</span><span class="hb">Page365</span><span class="hb">🔒 ไฟล์ไม่ออกจากเครื่อง</span></div>
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 12h12M3 17h7"/><path d="m16 16 2 2 4-4"/></svg></div>
+    <div><h1>แยกกองใบปะหน้า</h1><small>แยกตาม แพลตฟอร์ม · ขนส่ง · ชื่อสินค้า — ไฟล์ไม่ถูกอัปโหลดไปไหน</small></div>
   </div>
-</section>
+</div>
 
 <main class="wrap">
-  <div id="drop" class="card" tabindex="0" role="button" aria-label="เลือกไฟล์ PDF">
-    <div class="dz-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
-    <strong>ลากไฟล์ PDF มาวางที่นี่</strong>
-    <div class="sub">ใส่ได้หลายไฟล์พร้อมกัน · ไฟล์ละหลายร้อยหน้าก็ได้</div>
-    <span class="pick">เลือกไฟล์</span>
-    <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
-    <div class="progress hidden" id="prog"><div></div></div>
-    <div class="sub" id="progText"></div>
-  </div>
-
-  <div class="stats hidden" id="stats">
-    <div class="stat"><div class="k">ไฟล์</div><div class="v" id="sFiles">0</div></div>
-    <div class="stat"><div class="k">ใบปะหน้า</div><div class="v" id="sPages">0</div></div>
-    <div class="stat"><div class="k">กอง</div><div class="v" id="sStacks">0</div></div>
-    <div class="stat"><div class="k">ชิ้นรวม</div><div class="v" id="sQty">0</div></div>
-  </div>
-
-  <section id="filesCard" class="card hidden">
-    <div class="row"><h2>ไฟล์ที่เพิ่มแล้ว</h2><span class="spacer"></span><button class="ghost" id="clearBtn">ล้างทั้งหมด</button></div>
-    <div class="files" id="fileRows"></div>
-    <div id="unknownNotice" class="notice hidden"><span>⚠️</span><span>บางไฟล์ระบบหาชื่อขนส่งไม่เจอ (เช่น Page365 ที่โลโก้ขนส่งเป็นรูปภาพ) กรุณาเลือกขนส่งในช่องสีส้ม ระบบจะจำไว้ใช้ครั้งต่อไป</span></div>
-  </section>
-
-  <section id="optCard" class="card hidden">
-    <h2>ตัวเลือกการแยกกอง</h2>
-    <div class="opts">
-      <label class="opt"><span class="switch"><input type="checkbox" id="optPlatform" checked><i></i></span>
-        <div><b>แยกแพลตฟอร์ม</b><span>Flash ของ Shopee กับ Flash ของ TikTok อยู่คนละกอง</span></div></label>
-      <label class="opt"><span class="switch"><input type="checkbox" id="optSmall"><i></i></span>
-        <div><b>รวมกองเล็ก</b><span>สินค้าที่มีน้อยกว่าที่กำหนด รวมเป็นกองเดียวต่อขนส่ง (เรียงชื่อสินค้าติดกัน)</span>
-          <span class="num-in">น้อยกว่า <input type="number" id="optSmallN" min="2" max="999" value="8"> ใบ</span></div></label>
-      <label class="opt"><span class="switch"><input type="checkbox" id="optMulti" checked><i></i></span>
-        <div><b>รวมใบหลายสินค้า</b><span>ใบที่มีหลายสินค้าในใบเดียว รวมไว้กอง “หลายรายการ”</span></div></label>
-      <label class="opt"><span class="switch"><input type="checkbox" id="optSortQty" checked><i></i></span>
-        <div><b>เรียงตามจำนวนชิ้น</b><span>ในแต่ละกอง ใบที่สั่งเยอะขึ้นก่อน</span></div></label>
-    </div>
-  </section>
-
-  <section id="resultCard" class="hidden">
-    <div class="toolbar" id="toolbar">
-      <div class="row">
-        <div><h2 id="resultTitle">ผลการแยกกอง</h2><div id="busy"></div></div>
-        <span class="spacer"></span>
-        <div class="row actions">
-          <button id="csvBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg>สรุปยอด Excel</button>
-          <button id="oneBtn" class="dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>PDF ไฟล์เดียว</button>
-          <button id="zipBtn" class="primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>ดาวน์โหลดทุกกอง (ZIP)</button>
+  <!-- ขั้นที่ 1 -->
+  <section class="step" id="step1">
+    <div class="step-h"><div class="step-n">1</div><div><h2>ใส่ไฟล์ PDF ใบปะหน้า</h2><p>Shopee, TikTok, Page365 · ใส่หลายไฟล์พร้อมกันได้</p></div></div>
+    <div class="step-b">
+      <div id="drop" tabindex="0" role="button" aria-label="เลือกไฟล์ PDF">
+        <div class="dz-big">
+          <div class="dz-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
+          <b>ลากไฟล์มาวางตรงนี้</b><div class="muted">หรือ</div>
         </div>
+        <span class="pick"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="pickText">เลือกไฟล์ PDF</span></span>
+        <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
+        <div class="progress hidden" id="prog"><div></div></div>
+        <div id="progText"></div>
       </div>
     </div>
-    <div id="groups"></div>
+  </section>
+
+  <!-- ขั้นที่ 2 -->
+  <section class="step hidden" id="filesCard">
+    <div class="step-h"><div class="step-n">2</div><div><h2>ตรวจขนส่งของแต่ละไฟล์</h2><p>ระบบเดาให้แล้ว ถ้าไม่ถูกเปลี่ยนได้</p></div>
+      <span class="spacer"></span><button class="link" id="clearBtn">ล้างทั้งหมด</button></div>
+    <div class="step-b">
+      <div id="fileRows"></div>
+      <div id="unknownNotice" class="notice hidden"><span>⚠️</span><span>มีไฟล์ที่ยังไม่รู้ขนส่ง (ช่องสีส้ม) กรุณาเลือกก่อนดาวน์โหลด ระบบจะจำไว้ใช้ครั้งต่อไป</span></div>
+    </div>
+  </section>
+
+  <!-- ขั้นที่ 3 -->
+  <section class="step hidden" id="resultCard">
+    <div class="step-h"><div class="step-n">3</div><div><h2>ดาวน์โหลดใบปะหน้าที่แยกกองแล้ว</h2><p>ดาวน์โหลดทั้งหมด หรือกดทีละกองด้านล่าง</p></div></div>
+    <div class="step-b">
+      <div class="summary">
+        <div class="sum"><div class="k">ใบปะหน้า</div><div class="v" id="sPages">0</div></div>
+        <div class="sum"><div class="k">จำนวนกอง</div><div class="v" id="sStacks">0</div></div>
+        <div class="sum"><div class="k">ชิ้นรวม</div><div class="v" id="sQty">0</div></div>
+      </div>
+      <div class="dl-main">
+        <button id="zipBtn" class="primary big"><span>⬇ ดาวน์โหลดทุกกอง</span><small>ไฟล์ ZIP · แยก PDF ทีละกอง</small></button>
+        <button id="oneBtn" class="big"><span>PDF ไฟล์เดียว</span><small>เรียงตามกองแล้ว พร้อมปริ้น</small></button>
+        <button id="csvBtn" class="big"><span>สรุปยอด</span><small>เปิดใน Excel</small></button>
+      </div>
+      <div id="busy"></div>
+
+      <div class="settings">
+        <div class="settings-t">ตั้งค่าการแยกกอง</div>
+        <div class="toggles">
+          <label class="tg" title="Flash ของ Shopee กับ Flash ของ TikTok อยู่คนละกอง"><input type="checkbox" id="optPlatform" checked><i></i>แยกแพลตฟอร์ม</label>
+          <label class="tg" title="สินค้าที่มีน้อยกว่าจำนวนที่กำหนด รวมเป็นกองเดียวต่อขนส่ง"><input type="checkbox" id="optSmall"><i></i>รวมสินค้าที่น้อยกว่า <input class="n" type="number" id="optSmallN" min="2" max="999" value="8"> ใบ</label>
+          <label class="tg" title="ใบที่มีหลายสินค้าในใบเดียว รวมไว้กอง หลายรายการ"><input type="checkbox" id="optMulti" checked><i></i>รวมใบหลายสินค้าไว้กองเดียว</label>
+          <label class="tg" title="ในแต่ละกอง ใบที่สั่งเยอะขึ้นก่อน"><input type="checkbox" id="optSortQty" checked><i></i>ใบที่สั่งเยอะขึ้นก่อน</label>
+        </div>
+      </div>
+
+      <div class="settings">
+        <div class="settings-t">ดูตามขนส่ง</div>
+        <div class="tabs" id="tabs"></div>
+        <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="ค้นหาชื่อสินค้า…"></div>
+      </div>
+      <div id="groups"></div>
+    </div>
   </section>
 </main>
-<footer>ทำงานในเบราว์เซอร์ 100% · ไม่มีการอัปโหลดไฟล์ · pdf.js · pdf-lib · JSZip</footer>
+<footer>ทำงานในเบราว์เซอร์ 100% · ไม่มีการอัปโหลดไฟล์</footer>
 
 <script src="lib/pdf-lib.min.js"></script>
 <script src="lib/jszip.min.js"></script>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 import * as pdfjsLib from './lib/pdf.min.mjs';
-import { parsePage, carrierFromFilename, CARRIERS } from './parser.js';
+import { parsePage, carrierFromFilename, CARRIERS } from './parser.js?v=5';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = './lib/pdf.worker.min.mjs';
 const { PDFDocument } = window.PDFLib;
@@ -18,7 +18,7 @@ const CARRIER_STYLE = {
 };
 const carrierStyle = c => CARRIER_STYLE[c] || ['#64748b', '#f1f5f9', '?'];
 
-const state = { files: [], groups: [], nextId: 1 };
+const state = { files: [], groups: [], nextId: 1, tab: 'all', q: '' };
 const srcCache = new Map(); // fileId -> PDFDocument (pdf-lib)
 
 const store = {
@@ -138,7 +138,7 @@ function buildGroups() {
       if (parts.length === 1) { keep.push(parts[0]); continue; } // กองเล็กแค่กองเดียว ไม่ต้องรวม
       parts.sort((a, b) => a.title.localeCompare(b.title, 'th'));
       keep.push({
-        platform: parts[0].platform, carrier: parts[0].carrier, kind: 'merged',
+        platform: parts[0].platform, carrier: parts[0].carrier, kind: 'merged', limit: smallN,
         title: `รวมสินค้าที่น้อยกว่า ${smallN} ใบ (${parts.length} ชนิด)`,
         parts: parts.map(p => ({ title: p.title, n: p.entries.length })),
         entries: parts.flatMap(p => sortEntries(p.entries)),
@@ -175,29 +175,30 @@ const fmt = n => n.toLocaleString('th-TH');
 
 function render() {
   const has = state.files.length > 0;
-  ['#filesCard', '#optCard', '#resultCard', '#stats'].forEach(s => $(s).classList.toggle('hidden', !has));
-  document.querySelectorAll('.opt').forEach(o => o.classList.toggle('on', o.querySelector('input[type=checkbox]').checked));
+  ['#filesCard', '#resultCard'].forEach(s => $(s).classList.toggle('hidden', !has));
+  $('#drop').classList.toggle('compact', has);
+  $('#step1').classList.toggle('done', has);
+  $('#pickText').textContent = has ? 'เพิ่มไฟล์อีก' : 'เลือกไฟล์ PDF';
 
   // ไฟล์
   const opts = c => CARRIERS.map(x => `<option ${x === c ? 'selected' : ''}>${esc(x)}</option>`).join('');
   $('#fileRows').innerHTML = state.files.map(f => `
     <div class="file">
-      <div class="ico">PDF</div>
-      <div><div class="nm">${esc(f.name)}</div><div class="meta">${esc(f.platform)} · ${fmt(f.pages.length)} หน้า${f.detected ? '' : ' · <b style="color:var(--warn-ink)">เลือกขนส่งเอง</b>'}</div></div>
-      <select data-file="${f.id}" class="${f.carrier === UNKNOWN ? 'unknown' : ''}" aria-label="ขนส่ง">${opts(f.carrier)}</select>
-      <button class="ghost" data-remove="${f.id}" title="เอาไฟล์นี้ออก" aria-label="เอาไฟล์ออก">✕</button>
+      <div class="info"><div class="nm" title="${esc(f.name)}">${esc(f.name)}</div>
+        <div class="meta">${esc(f.platform)} · ${fmt(f.pages.length)} หน้า</div></div>
+      <label>ขนส่ง <select data-file="${f.id}" class="${f.carrier === UNKNOWN ? 'unknown' : ''}">${opts(f.carrier)}</select></label>
+      <button class="link" data-remove="${f.id}" title="เอาไฟล์นี้ออก" aria-label="เอาไฟล์ออก">✕</button>
     </div>`).join('');
-  $('#unknownNotice').classList.toggle('hidden', !state.files.some(f => f.carrier === UNKNOWN));
+  const unknown = state.files.some(f => f.carrier === UNKNOWN);
+  $('#unknownNotice').classList.toggle('hidden', !unknown);
+  $('#filesCard').classList.toggle('done', !unknown);
 
   // กอง
   state.groups = buildGroups();
   const groups = state.groups;
-  const totalPages = groups.reduce((a, g) => a + g.pages, 0);
-  $('#sFiles').textContent = fmt(state.files.length);
-  $('#sPages').textContent = fmt(totalPages);
+  $('#sPages').textContent = fmt(groups.reduce((a, g) => a + g.pages, 0));
   $('#sStacks').textContent = fmt(groups.length);
   $('#sQty').textContent = fmt(groups.reduce((a, g) => a + g.qty, 0));
-  $('#resultTitle').textContent = `ผลการแยกกอง · ${fmt(groups.length)} กอง`;
 
   const blocks = [];
   for (const g of groups) {
@@ -206,42 +207,63 @@ function render() {
     if (!b || b.key !== key) { b = { key, platform: g.platform, carrier: g.carrier, groups: [] }; blocks.push(b); }
     b.groups.push(g);
   }
-  $('#groups').innerHTML = blocks.map(b => {
+  if (state.tab !== 'all' && !blocks.some(b => b.key === state.tab)) state.tab = 'all';
+
+  // แท็บขนส่ง
+  const tab = (key, label, abbr, c, sub) => `<button class="tab ${state.tab === key ? 'on' : ''}" data-tab="${esc(key)}" style="--c:${c}">
+    <span class="dot">${esc(abbr)}</span><span><b>${label}</b><span>${sub}</span></span></button>`;
+  const total = groups.reduce((a, g) => a + g.pages, 0);
+  $('#tabs').innerHTML = tab('all', 'ทั้งหมด', 'ALL', '#0f172a', `${groups.length} กอง · ${fmt(total)} ใบ`) +
+    blocks.map(b => {
+      const [c, , abbr] = carrierStyle(b.carrier);
+      const n = b.groups.reduce((a, g) => a + g.pages, 0);
+      return tab(b.key, esc((b.platform ? b.platform + ' ' : '') + b.carrier), abbr, c, `${b.groups.length} กอง · ${fmt(n)} ใบ`);
+    }).join('');
+
+  // รายการกอง
+  const q = state.q.trim().toLowerCase();
+  const html = blocks.filter(b => state.tab === 'all' || b.key === state.tab).map(b => {
     const [c, soft, abbr] = carrierStyle(b.carrier);
+    const shown = b.groups.filter(g => !q || g.title.toLowerCase().includes(q) || (g.parts || []).some(p => p.title.toLowerCase().includes(q)));
+    if (!shown.length) return '';
     const n = b.groups.reduce((a, g) => a + g.pages, 0);
-    return `<section class="card carrier" style="--c:${c};--c-soft:${soft}">
+    return `<section class="carrier" style="--c:${c};--c-soft:${soft}">
       <div class="c-head">
-        <div class="c-dot">${esc(abbr)}</div>
-        <div><div class="c-title">${b.platform ? `<span class="plat">${esc(b.platform)}</span>` : ''}${esc(b.carrier)}</div>
+        <div class="dot">${esc(abbr)}</div>
+        <div><div class="c-title">${esc((b.platform ? b.platform + ' · ' : '') + b.carrier)}</div>
           <div class="c-meta">${b.groups.length} กอง · ${fmt(n)} ใบ</div></div>
         <span class="spacer"></span>
-        <button data-carrier="${esc(b.key)}">⬇ PDF ทั้งขนส่ง</button>
+        <button data-carrier="${esc(b.key)}" title="PDF ไฟล์เดียวของขนส่งนี้ เรียงตามกอง">⬇ ทั้งขนส่ง</button>
       </div>
-      ${b.groups.map(stackHtml).join('')}
+      ${shown.map(stackHtml).join('')}
     </section>`;
   }).join('');
+  $('#groups').innerHTML = html || `<div class="empty">ไม่พบสินค้าที่ค้นหา</div>`;
 }
 
 function stackHtml(g) {
-  let chips;
+  const tag = { merged: '<span class="tag merged">รวมกองเล็ก</span>', multi: '<span class="tag multi">หลายสินค้า</span>', warn: '<span class="tag warn">ตรวจเอง</span>' }[g.kind] || '';
+  const title = g.kind === 'merged' ? `สินค้าที่มีน้อยกว่า ${g.limit} ใบ (${g.parts.length} ชนิด)` : g.title;
+  let detail;
   if (g.kind === 'merged') {
-    chips = g.parts.map(p => `<span class="chip p">${esc(p.title)} · ${p.n} ใบ</span>`).join('');
-  } else {
+    detail = `<div class="q">${g.parts.map(p => `<span>${esc(p.title)} — <b>${p.n} ใบ</b></span>`).join('')}</div>`;
+  } else if (g.kind === 'normal') {
     const qtyMap = new Map();
     g.entries.forEach(e => qtyMap.set(e.qty, (qtyMap.get(e.qty) || 0) + 1));
-    chips = [...qtyMap.entries()].sort((a, b) => b[0] - a[0]).map(([q, n]) => `<span class="chip">${q} ชิ้น × ${n} ใบ</span>`).join('');
+    detail = `<div class="q">${[...qtyMap.entries()].sort((a, b) => b[0] - a[0]).map(([q, n]) => `<span>สั่ง ${q} ชิ้น: <b>${n} ใบ</b></span>`).join('')}</div>`;
+  } else {
+    detail = `<ul>${g.entries.map(e => `<li>${esc(e.products.map(p => `${p.title} ×${p.qty}`).join(', ') || e.file.name + ' หน้า ' + (e.pageIdx[0] + 1))}</li>`).join('')}</ul>`;
   }
-  const showName = g.kind !== 'normal';
-  const list = g.entries.map(e => `<div>${esc(e.file.name)} · หน้า ${e.pageIdx.map(i => i + 1).join(',')}${showName ? ' — ' + esc(e.products.map(p => `${p.title} ×${p.qty}`).join(', ') || '-') : ` · ${e.qty} ชิ้น`}</div>`).join('');
-  const cls = g.kind === 'merged' ? 'merged' : g.kind === 'warn' ? 'warnrow' : '';
+  const cls = { merged: 'merged', multi: 'multi', warn: 'warnrow' }[g.kind] || '';
   return `<div class="stack ${cls}">
-    <div class="no">${g.no}</div>
-    <div><div class="t">${esc(g.title)}</div><div class="chips">${chips}</div>
-      <details><summary>ดูรายการหน้า</summary><div class="pages">${list}</div></details></div>
-    <div class="count"><b>${fmt(g.pages)}</b><small>ใบ · ${fmt(g.qty)} ชิ้น</small></div>
+    <div class="no" title="กองที่ ${g.no}">${g.no}</div>
+    <div><div class="t">${esc(title)}${tag}</div>
+      <details><summary>รายละเอียด</summary><div class="det">${detail}</div></details></div>
+    <div class="count"><b>${fmt(g.pages)}</b><span>ใบ</span><small>${fmt(g.qty)} ชิ้น</small></div>
     <button class="dl" data-group="${g.no}">⬇ PDF</button>
   </div>`;
 }
+
 
 // ---------------- เหตุการณ์ ----------------
 $('#fileRows').addEventListener('change', e => {
@@ -267,6 +289,12 @@ $('#optSmallN').addEventListener('input', e => {
   if (!$('#optSmall').checked) { $('#optSmall').checked = true; store.set('opt:optSmall', '1'); }
   render();
 });
+
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  state.tab = b.dataset.tab; render();
+});
+$('#q').addEventListener('input', e => { state.q = e.target.value; render(); });
 
 $('#groups').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -310,9 +338,6 @@ $('#csvBtn').addEventListener('click', () => {
   download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `สรุปยอด-${today()}.csv`);
 });
 
-// แถบปุ่มติดด้านบนเมื่อเลื่อน
-const tb = $('#toolbar');
-new IntersectionObserver(([en]) => tb.classList.toggle('stuck', en.intersectionRatio < 1), { threshold: [1], rootMargin: '-1px 0px 0px 0px' }).observe(tb);
 
 // ---------------- สร้าง PDF ----------------
 async function getSrc(file) {
