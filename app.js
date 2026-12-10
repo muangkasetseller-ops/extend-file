@@ -1,5 +1,5 @@
 import * as pdfjsLib from './lib/pdf.min.mjs';
-import { parsePage, carrierFromFilename, CARRIERS } from './parser.js?v=5';
+import { parsePage, carrierFromFilename, CARRIERS } from './parser.js?v=6';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = './lib/pdf.worker.min.mjs';
 const { PDFDocument } = window.PDFLib;
@@ -177,6 +177,7 @@ function render() {
   const has = state.files.length > 0;
   ['#filesCard', '#resultCard'].forEach(s => $(s).classList.toggle('hidden', !has));
   $('#drop').classList.toggle('compact', has);
+  document.querySelector('main').classList.toggle('nofiles', !has);
   $('#step1').classList.toggle('done', has);
   $('#pickText').textContent = has ? 'เพิ่มไฟล์อีก' : 'เลือกไฟล์ PDF';
 
@@ -254,10 +255,10 @@ function stackHtml(g) {
   } else {
     detail = `<ul>${g.entries.map(e => `<li>${esc(e.products.map(p => `${p.title} ×${p.qty}`).join(', ') || e.file.name + ' หน้า ' + (e.pageIdx[0] + 1))}</li>`).join('')}</ul>`;
   }
-  const cls = { merged: 'merged', multi: 'multi', warn: 'warnrow' }[g.kind] || '';
+  const cls = ({ merged: 'merged', multi: 'multi', warn: 'warnrow' }[g.kind] || '') + (g.kind === 'normal' && g.pages >= 10 ? ' big' : '');
   return `<div class="stack ${cls}">
     <div class="no" title="กองที่ ${g.no}">${g.no}</div>
-    <div><div class="t">${esc(title)}${tag}</div>
+    <div><div class="t">${esc(title)}${tag}${g.kind === 'normal' && g.pages >= 10 ? '<span class="tag hot">กองใหญ่</span>' : ''}</div>
       <details><summary>รายละเอียด</summary><div class="det">${detail}</div></details></div>
     <div class="count"><b>${fmt(g.pages)}</b><span>ใบ</span><small>${fmt(g.qty)} ชิ้น</small></div>
     <button class="dl" data-group="${g.no}">⬇ PDF</button>
