@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แยกกองใบปะหน้า ตามสินค้า + ขนส่ง</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f5f1; --card:#fff; --ink:#1d1d1b; --muted:#6b6a65; --line:#e4e2db;
+    --accent:#1f7a4d; --accent-ink:#fff; --accent-soft:#e6f2eb; --warn:#b4540b; --warn-soft:#fdf0e2;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  header{padding:28px 20px 8px;max-width:1100px;margin:0 auto}
+  h1{font-size:24px;margin:0 0 4px;font-weight:700}
+  header p{margin:0;color:var(--muted)}
+  main{max-width:1100px;margin:0 auto;padding:12px 20px 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-top:16px}
+  #drop{border:2px dashed #b9b6ab;background:#fbfaf7;border-radius:var(--radius);padding:38px 20px;text-align:center;cursor:pointer;transition:.15s}
+  #drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  #drop strong{font-size:18px;display:block;margin-bottom:4px}
+  #drop span{color:var(--muted)}
+  button,.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+  button:hover{border-color:#bdbab0}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+  button.primary:hover{filter:brightness(1.07)}
+  button:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .spacer{flex:1}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{font-size:13px;color:var(--muted);font-weight:500}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:#fff}
+  select.unknown{border-color:var(--warn);background:var(--warn-soft)}
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+  .progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:10px}
+  .progress > div{height:100%;width:0;background:var(--accent);transition:width .1s}
+  .carrier-block{margin-top:22px}
+  .carrier-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:2px solid var(--ink)}
+  .carrier-head h3{margin:0;font-size:18px}
+  .pill{display:inline-block;padding:1px 8px;border-radius:99px;background:#efede6;font-size:12px;color:#4a4944;margin:1px 3px 1px 0}
+  .pill.warn{background:var(--warn-soft);color:var(--warn)}
+  .stack-no{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px}
+  .title{font-weight:600}
+  .chk{display:flex;gap:6px;align-items:center;cursor:pointer}
+  details summary{cursor:pointer;color:var(--muted);font-size:13px}
+  .pages{font-size:13px;color:var(--muted);margin-top:4px}
+  .notice{background:var(--warn-soft);color:#6d3408;border-radius:8px;padding:10px 12px;margin-top:12px}
+  .hidden{display:none!important}
+  footer{color:var(--muted);font-size:13px;text-align:center;padding:20px}
+  @media (max-width:640px){ .hide-sm{display:none} th,td{padding:7px 4px} }
+</style>
+</head>
+<body>
+<header>
+  <h1>แยกกองใบปะหน้า ตามสินค้า + ขนส่ง</h1>
+  <p>ลากไฟล์ PDF ใบปะหน้า (Shopee, TikTok, Page365 ฯลฯ) มาวาง ระบบจะแยกใบที่ชื่อสินค้าและขนส่งเหมือนกันไว้กองเดียวกัน ไฟล์ทั้งหมดอ่านในเครื่องคุณเท่านั้น ไม่มีการอัปโหลดไปไหน</p>
+</header>
+<main>
+  <div id="drop" class="card" tabindex="0">
+    <strong>ลากไฟล์ PDF มาวางที่นี่</strong>
+    <span>หรือคลิกเพื่อเลือกไฟล์ (เลือกได้หลายไฟล์พร้อมกัน)</span>
+    <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
+    <div class="progress hidden" id="prog"><div></div></div>
+    <div class="small muted" id="progText"></div>
+  </div>
+
+  <section id="filesCard" class="card hidden">
+    <div class="row">
+      <h2 style="margin:0;font-size:17px">ไฟล์ที่เพิ่มแล้ว</h2>
+      <span class="spacer"></span>
+      <button id="clearBtn">ล้างทั้งหมด</button>
+    </div>
+    <table style="margin-top:8px">
+      <thead><tr><th>ไฟล์</th><th class="hide-sm">แพลตฟอร์ม</th><th class="num">หน้า</th><th>ขนส่ง</th><th></th></tr></thead>
+      <tbody id="fileRows"></tbody>
+    </table>
+    <div id="unknownNotice" class="notice hidden small">มีไฟล์ที่ระบบหาชื่อขนส่งไม่เจอ (เช่น ไฟล์จาก Page365 ที่โลโก้ขนส่งเป็นรูปภาพ) กรุณาเลือกขนส่งในช่องสีส้มด้านบน</div>
+  </section>
+
+  <section id="optCard" class="card hidden">
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="optPlatform" checked> แยกแพลตฟอร์มด้วย (Shopee / TikTok / Page365 ไม่ปนกัน)</label>
+      <label class="chk"><input type="checkbox" id="optMulti" checked> รวมใบที่มีหลายสินค้าไว้กอง “หลายรายการ”</label>
+      <label class="chk"><input type="checkbox" id="optSortQty" checked> เรียงในกองตามจำนวนชิ้น</label>
+    </div>
+  </section>
+
+  <section id="resultCard" class="card hidden">
+    <div class="row">
+      <h2 style="margin:0;font-size:17px" id="resultTitle">ผลการแยกกอง</h2>
+      <span class="spacer"></span>
+      <button id="csvBtn">สรุปยอด (Excel/CSV)</button>
+      <button id="oneBtn">PDF ไฟล์เดียว เรียงตามกอง</button>
+      <button id="zipBtn" class="primary">ดาวน์โหลดทุกกอง (ZIP)</button>
+    </div>
+    <div class="small muted" id="busy"></div>
+    <div id="groups"></div>
+  </section>
+</main>
+<footer>ทำงานในเบราว์เซอร์ 100% · ใช้ pdf.js, pdf-lib, JSZip</footer>
+
+<script src="lib/pdf-lib.min.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
